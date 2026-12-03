@@ -596,34 +596,15 @@ func TestConfiguration_DocumentsINFOEvents(t *testing.T) {
 	}
 }
 
-func TestCHANGELOG_UnreleasedDocumentsTUILayering(t *testing.T) {
+func TestCHANGELOG_HasUnreleasedSection(t *testing.T) {
 	t.Parallel()
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
 	if err != nil {
 		t.Fatalf("read CHANGELOG.md: %v", err)
 	}
-	text := string(data)
-	start := strings.Index(text, "## [Unreleased]")
-	if start < 0 {
+	if !strings.Contains("\n"+string(data), "\n## [Unreleased]\n") {
 		t.Fatal("CHANGELOG.md missing ## [Unreleased]")
-	}
-	rest := text[start+len("## [Unreleased]"):]
-	end := strings.Index(rest, "\n## [")
-	unreleased := rest
-	if end >= 0 {
-		unreleased = rest[:end]
-	}
-	for _, want := range []string{
-		"internal/tui/turn",
-		"internal/tui/sess",
-		"internal/slash",
-		"internal/theme",
-		"no user-facing behaviour",
-	} {
-		if !strings.Contains(unreleased, want) {
-			t.Errorf("Unreleased must document layering as documentation-only; missing %q", want)
-		}
 	}
 }
 

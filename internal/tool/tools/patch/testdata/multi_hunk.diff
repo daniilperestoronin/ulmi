@@ -1,0 +1,13 @@
+--- a/file.go
++++ b/file.go
+@@ -1,4 +1,4 @@
+ package main
+-// old comment
++// new comment
+ 
+ import "fmt"
+@@ -10,3 +10,4 @@
+ func main() {
++	// added
+ 	fmt.Println("hello")
+ }

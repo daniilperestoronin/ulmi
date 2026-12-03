@@ -1,0 +1,11 @@
+# E2E test configuration — points to local Ollama instance.
+# The OLLAMA_HOST value is substituted at test time via env var.
+model: ollama/smollm2:135m
+
+providers:
+  ollama:
+    base_url: ${OLLAMA_HOST}
+
+permissions:
+  edit: allow
+  bash: allow

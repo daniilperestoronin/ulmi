@@ -1,0 +1,30 @@
+# Build artifacts
+bin/
+dist/
+coverage.out
+coverage.html
+*.out
+
+# Local secrets (examples may be committed).
+.env
+.env.*
+!.env.example
+
+# Generated go-fuzz working corpus. Crashers should become unit tests.
+**/testdata/fuzz/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Hugo docs site (website/)
+website/public/
+website/resources/
+website/.hugo_build.lock
+website/_vendor/

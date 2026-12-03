@@ -1,0 +1,3 @@
+# Golden file for: output of ulmi config init
+
++ Created

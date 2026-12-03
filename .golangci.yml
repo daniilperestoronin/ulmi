@@ -1,0 +1,103 @@
+version: "2"
+
+linters:
+  enable:
+    - bodyclose     # ensure HTTP response bodies are closed
+    - misspell      # catch common spelling mistakes in comments/strings
+    - unconvert     # flag redundant type conversions
+    - unparam       # report unused function parameters and results
+    - nakedret      # forbid naked returns (matches the "no naked returns" rule)
+    - noctx         # require context on HTTP requests and exec calls
+    - copyloopvar   # detect unnecessary loop-variable copies (Go 1.22+)
+    - contextcheck  # verify context is propagated, not dropped
+    - errorlint     # enforce errors.Is/As and correct %w usage
+    - errname       # sentinel errors as ErrXxx, error types as XxxError
+    - revive        # modern golint: exported-symbol docs, naming, style
+    - gocritic      # style/performance/diagnostic checks
+    - gosec         # security checks (aligns with `make security`)
+    - cyclop        # cyclomatic complexity (matches the //nolint:cyclop rule)
+    - gocyclo       # cyclomatic complexity (alternative to cyclop)
+    - funlen        # function length (enforces 80 lines / 60 statements)
+    - wrapcheck     # require wrapping errors at package boundaries
+    - sloglint      # slog key/context conventions (err key, Context methods)
+    - forcetypeassert # type assert must use the comma-ok form
+    - nilnil        # do not return nil error with a nil value
+    - rowserrcheck  # sql.Rows.Err after iteration
+    - sqlclosecheck # sql.Rows/Stmt must be closed
+  settings:
+    sloglint:
+      # Use InfoContext/WarnContext/ErrorContext when a context is in scope
+      # (LLM stream, Turn, ExecuteAll, MCP). Bootstrap without ctx stays as-is.
+      context: scope
+      # Error values must use the key already adopted in the codebase.
+      error-keys:
+        - err
+    cyclop:
+      max-complexity: 20
+    gocyclo:
+      min-complexity: 30
+    funlen:
+      lines: 80
+      statements: 60
+      ignore-comments: true
+    gosec:
+      excludes:
+        # These fire on the coding-agent surface. The real gates are in code:
+        # ConfinePath (write/edit/delete/patch) and permission.defaultLevel Ask
+        # (bash/webfetch/websearch plus those mutating tools). Do not treat a
+        # gosec exclude as a safety policy.
+        - G104 # unhandled errors — covered by errcheck
+        - G204 # subprocess with a variable — bash/git; permission Ask is the gate
+        - G301 # mkdir permissions — workspace directories are 0755 after ConfinePath
+        - G302 # file create permissions — workspace/log files
+        - G304 # file path from a variable — mutating tools call ConfinePath first
+        - G306 # write-file permissions — workspace files are 0644
+        - G703 # path taint — ConfinePath (mutating) / ResolvePath (read-only)
+    wrapcheck:
+      extra-ignore-sigs:
+        - .Err(
+      ignore-package-globs:
+        # Same-module returns are not wrapped again. AGENTS.md: wrap at
+        # third-party / process boundaries only.
+        - github.com/daniilperestoronin/ulmi/**
+        - encoding/*
+        - golang.org/x/sync/*
+        - os
+        - os/*
+        - io
+        - io/*
+        - net/http
+        - net/http/*
+        - fmt
+        - bufio
+        - path/filepath
+        - text/tabwriter
+        - database/sql
+  exclusions:
+    warn-unused: true
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - unparam
+          - bodyclose
+          - gosec
+          - cyclop
+          - gocyclo
+          - funlen
+          - wrapcheck
+          - forcetypeassert
+          - nilnil
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/daniilperestoronin/ulmi
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

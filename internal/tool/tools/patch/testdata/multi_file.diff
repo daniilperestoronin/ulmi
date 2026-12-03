@@ -1,0 +1,12 @@
+--- a/foo.go
++++ b/foo.go
+@@ -1,2 +1,2 @@
+-foo
++FOO
+ bar
+--- a/baz.go
++++ b/baz.go
+@@ -1,2 +1,2 @@
+-baz
++BAZ
+ qux

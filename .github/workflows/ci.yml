@@ -1,0 +1,154 @@
+name: CI
+
+on:
+  workflow_call:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Lint ─────────────────────────────────────────────────────────────────────
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # Compile the Makefile-pinned golangci-lint with the project's Go
+      # toolchain (see .golangci-version). Do not use @latest.
+      - name: Run golangci-lint
+        run: make lint
+
+  # ── Vulnerability scan ───────────────────────────────────────────────────────
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # Pinned in .govulncheck-version via make govulncheck. Do not use @latest.
+      # A failing job means a reachable vuln in the module graph, not an
+      # advisory-only finding. Document any exclude here if one is ever needed.
+      - name: Run govulncheck
+        run: make govulncheck
+
+  # ── Secrets in current files and complete Git history ──────────────────────
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run make security
+        run: make security
+
+  # ── Fuzz existing parser targets (no race detector) ─────────────────────────
+  fuzz:
+    name: Fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run fuzz-ci
+        run: make fuzz-ci
+
+  # ── Unit + integration tests ──────────────────────────────────────────────────
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify vendor
+        run: make vendor-verify
+
+      - name: Verify vendor tree
+        if: matrix.os == 'ubuntu-latest'
+        run: make vendor-sync
+
+      - name: Build check
+        run: make build-check
+
+      # make test is go test ./... with -race, so internal/snapshot
+      # (cas, shadowgit) already runs here. Those packages stay out of
+      # cover-ci until GOCOVERDIR is wired; do not add a second snapshot job.
+      - name: Test
+        run: make test TEST_TIMEOUT=5m
+
+      - name: Coverage summary
+        if: matrix.os == 'ubuntu-latest'
+        run: make cover-ci
+
+  # ── E2E tests with mock provider (no Ollama required) ────────────────────────
+  e2e-mock:
+    name: E2E (mock provider)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run mock E2E tests
+        run: make e2e-mock TEST_TIMEOUT=5m
+
+      - name: Run mock PTY E2E tests
+        run: make e2e-mock-pty TEST_TIMEOUT=5m
+
+  # ── Binary size check ─────────────────────────────────────────────────────────
+  binary-size:
+    name: Binary size check
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build stripped binary and verify size
+        run: make binary-size VERSION=ci

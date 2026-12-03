@@ -1,0 +1,3 @@
+# Default owner for every path. GitHub requests a review from the
+# maintainer on pull requests; this is not a SIG/OWNERS tree.
+* @daniilperestoronin

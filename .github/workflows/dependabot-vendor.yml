@@ -1,0 +1,44 @@
+# Dependabot updates go.mod/go.sum but not vendor/. CI vendor-sync fails
+# unless the same PR vendors the tree. This job runs only on Dependabot
+# PRs that touch Go modules and pushes `make vendor` back to the branch.
+name: Dependabot vendor
+
+on:
+  pull_request:
+    paths:
+      - go.mod
+      - go.sum
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    name: Vendor modules
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Refresh vendor
+        run: make vendor
+
+      - name: Commit vendor tree
+        run: |
+          git add vendor go.mod go.sum
+          if git diff --cached --quiet; then
+            echo "vendor/ already in sync"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: vendor modules for dependabot"
+          git push

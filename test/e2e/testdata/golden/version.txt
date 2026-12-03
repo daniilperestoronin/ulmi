@@ -1,0 +1,5 @@
+# Golden file for: ulmi version
+# Lines starting with + assert the string IS present.
+# Lines starting with - assert the string is NOT present.
+
++ ulmi

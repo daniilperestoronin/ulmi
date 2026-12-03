@@ -1,0 +1,4 @@
+# Golden file for: content of generated config file from ulmi config init
+
++ model:
++ providers:

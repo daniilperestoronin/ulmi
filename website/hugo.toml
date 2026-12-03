@@ -1,0 +1,117 @@
+baseURL = "https://daniilperestoronin.github.io/ulmi/"
+title   = "Ulmi"
+languageCode = "en-us"
+
+enableRobotsTXT = true
+enableGitInfo   = true
+enableInlineShortcodes = true
+
+# ── Modules ──────────────────────────────────────────────────────────────
+# Hextra is pulled in as a Hugo Module (see go.mod). The mounts below let
+# us reuse the canonical Markdown that lives at the repository root —
+# README.md, docs/, LICENSE.md, CHANGELOG.md, CONTRIBUTING.md — without
+# copying or symlinking. Hugo composes these into its virtual content
+# tree at build time.
+[module]
+  [[module.imports]]
+    path = "github.com/imfing/hextra"
+
+  # README.md → site homepage.
+  [[module.mounts]]
+    source = "../README.md"
+    target = "content/_index.md"
+
+  # All docs pages — except the README, which we re-mount below as the
+  # docs section index so /docs/ renders the README's content (matching
+  # GitHub's auto-render of folder READMEs).
+  [[module.mounts]]
+    source = "../docs"
+    target = "content/docs"
+    excludeFiles = "README.md"
+  [[module.mounts]]
+    source = "../docs/README.md"
+    target = "content/docs/_index.md"
+
+  # Repository root files referenced from README / docs.
+  [[module.mounts]]
+    source = "../LICENSE.md"
+    target = "content/license.md"
+  [[module.mounts]]
+    source = "../CHANGELOG.md"
+    target = "content/changelog.md"
+  [[module.mounts]]
+    source = "../CONTRIBUTING.md"
+    target = "content/contributing.md"
+
+  # Standard mounts (kept so local overrides keep working).
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = "layouts"
+    target = "layouts"
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  [[module.mounts]]
+    source = "i18n"
+    target = "i18n"
+
+# ── Markup ───────────────────────────────────────────────────────────────
+[markup]
+  [markup.goldmark.renderer]
+    unsafe = true
+  [markup.goldmark.parser.attribute]
+    title = true
+    block  = false
+  [markup.highlight]
+    noClasses = false
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+
+# ── Navigation ───────────────────────────────────────────────────────────
+[menu]
+  [[menu.main]]
+    identifier = "docs"
+    name = "Docs"
+    pageRef = "/docs"
+    weight = 1
+  [[menu.main]]
+    identifier = "changelog"
+    name = "Changelog"
+    pageRef = "/changelog"
+    weight = 2
+  [[menu.main]]
+    identifier = "github"
+    name = "GitHub"
+    url  = "https://github.com/daniilperestoronin/ulmi"
+    weight = 99
+    [menu.main.params]
+      icon = "github"
+
+# ── Hextra params ────────────────────────────────────────────────────────
+[params]
+  description = "Open-source terminal AI agent for coding, research, and automation"
+
+  [params.navbar]
+    displayTitle = true
+    displayLogo  = false
+
+  [params.theme]
+    default = "system"
+    displayToggle = true
+
+  [params.footer]
+    enable = true
+    displayCopyright = true
+    displayPoweredBy = false
+
+  [params.editURL]
+    enable = false
+
+  [params.search]
+    enable = true
+    type   = "flexsearch"
+    [params.search.flexsearch]
+      index = "content"

@@ -1,0 +1,19 @@
+# Dependabot keeps go.mod and GitHub Actions on a weekly cadence.
+# govulncheck still gates reachable CVEs; this bot proposes bumps.
+# Do not enable auto-merge on main without a green govulncheck job.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      golang-x:
+        patterns:
+          - "golang.org/x/*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

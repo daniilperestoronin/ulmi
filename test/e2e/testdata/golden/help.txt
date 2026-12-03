@@ -1,0 +1,8 @@
+# Golden file for: ulmi --help
+
++ Ulmi (Universal Language Model Interface)
++ ulmi [command]
++ run
++ config
++ version
+- panic

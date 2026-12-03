@@ -1,0 +1,52 @@
+{{- /*
+  Custom render-link hook.
+
+  Extends Hextra's stock hook with support for *relative* Markdown links
+  (e.g. `docs/getting-started.md` or `../README.md`) so that the canonical
+  Markdown stored at the repository root keeps working both on GitHub
+  (where the repo browser resolves the .md path) and on this site (where
+  Hugo rewrites the link to the rendered page's permalink).
+
+  Resolution order:
+    1. external (http://, https://, mailto:, //)        -> pass through
+    2. fragment-only (#anchor)                          -> pass through
+    3. anything else                                    -> try GetPage,
+                                                           then resources,
+                                                           then relURL
+*/ -}}
+{{- $dest := .Destination -}}
+{{- $url := urls.Parse $dest -}}
+{{- $scheme := $url.Scheme -}}
+{{- $isExternal := or (ne $scheme "") (hasPrefix $dest "//") -}}
+{{- $isFragment := hasPrefix $dest "#" -}}
+
+{{- if and (not $isExternal) (not $isFragment) -}}
+  {{- $query := cond (ne $url.RawQuery "") (printf "?%s" $url.RawQuery) "" -}}
+  {{- $fragment := cond (ne $url.Fragment "") (printf "#%s" $url.Fragment) "" -}}
+  {{- with .PageInner.GetPage $url.Path -}}
+    {{- $dest = printf "%s%s%s" .RelPermalink $query $fragment -}}
+  {{- else -}}
+    {{- with or (.PageInner.Resources.Get $url.Path) (resources.Get $url.Path) -}}
+      {{- $dest = printf "%s%s%s" .RelPermalink $query $fragment -}}
+    {{- else -}}
+      {{- if hasPrefix $dest "/" -}}
+        {{- $hasBasePrefix := and (ne site.Home.RelPermalink "/") (hasPrefix $dest site.Home.RelPermalink) -}}
+        {{- if not $hasBasePrefix -}}
+          {{- $dest = (relURL (strings.TrimPrefix "/" $dest)) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- with . -}}
+<a href="{{ $dest | safeURL }}"
+  {{- with .Title }} title="{{ . }}"{{ end -}}
+  {{- if $isExternal }} target="_blank" rel="noopener"{{ end -}}
+>
+  {{- .Text | safeHTML -}}
+  {{- if and .Page.Site.Params.externalLinkDecoration $isExternal -}}
+    {{- partial "utils/icon.html" (dict "name" "arrow-up-right" "attributes" `class="hx:inline hx:rtl:rotate-270 hx:align-baseline" height="1em" aria-hidden="true"`) -}}
+  {{- end -}}
+</a>
+{{- end -}}

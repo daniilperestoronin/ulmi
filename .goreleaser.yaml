@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: ulmi
+
+before:
+  hooks:
+    - go mod verify
+    - go mod vendor
+    - sh -c 'mkdir -p bin/release-licenses/go && cp "$(go env GOROOT)/LICENSE" "$(go env GOROOT)/PATENTS" bin/release-licenses/go/'
+
+builds:
+  - id: ulmi
+    main: ./cmd/ulmi
+    binary: ulmi
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -mod=vendor
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/daniilperestoronin/ulmi/internal/cli.Version={{.Version}}
+      - -X github.com/daniilperestoronin/ulmi/internal/cli.Commit={{.Commit}}
+      - -X github.com/daniilperestoronin/ulmi/internal/cli.Date={{.Date}}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+archives:
+  - id: default
+    ids: [ulmi]
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+      - CHANGELOG.md
+      - LICENSE.md
+      - src: vendor/**/{LICENSE*,COPYING*,NOTICE*,AUTHORS*,PATENTS*}
+        dst: licenses
+      - src: bin/release-licenses/go/*
+        dst: licenses/go
+        strip_parent: true
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+sboms:
+  - artifacts: archive
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  use: github
+  sort: asc
+  groups:
+    - title: "New Features"
+      regexp: "^.*feat[(\\w)]*:+.*$"
+      order: 0
+    - title: "Bug Fixes"
+      regexp: "^.*fix[(\\w)]*:+.*$"
+      order: 1
+    - title: "Documentation"
+      regexp: "^.*docs[(\\w)]*:+.*$"
+      order: 2
+    - title: "Other"
+      order: 999
+  filters:
+    exclude:
+      - "^Merge pull request"
+      - "^Merge branch"
+      - "^chore"
+
+release:
+  github:
+    owner: daniilperestoronin
+    name: ulmi
+  draft: false
+  prerelease: auto
+  name_template: "v{{.Version}}"
+  header: |
+    ## Ulmi {{.Version}}
+
+    See [CHANGELOG.md](CHANGELOG.md) for a full list of changes.
+  footer: |
+    **Full Changelog**: https://github.com/daniilperestoronin/ulmi/compare/{{.PreviousTag}}...{{.Tag}}
+
+homebrew_casks:
+  - name: ulmi
+    ids: [default]
+    skip_upload: '{{ if .Env.HOMEBREW_TAP_GITHUB_TOKEN }}false{{ else }}true{{ end }}'
+    repository:
+      owner: daniilperestoronin
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: "https://github.com/daniilperestoronin/ulmi"
+    description: "Open-source terminal AI agent for coding, research, and automation"
+    license: "MIT"
+    binaries: [ulmi]
+    caveats: |
+      macOS binaries are not Developer ID signed or notarized.
+      If macOS blocks launch, install from source instead:
+      https://github.com/daniilperestoronin/ulmi/blob/main/docs/getting-started.md#build-from-source

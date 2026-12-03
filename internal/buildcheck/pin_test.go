@@ -603,7 +603,9 @@ func TestCHANGELOG_HasUnreleasedSection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read CHANGELOG.md: %v", err)
 	}
-	if !strings.Contains("\n"+string(data), "\n## [Unreleased]\n") {
+	// Git checkouts on Windows may use CRLF line endings.
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	if !strings.Contains("\n"+text, "\n## [Unreleased]\n") {
 		t.Fatal("CHANGELOG.md missing ## [Unreleased]")
 	}
 }

@@ -167,7 +167,8 @@ func inlinePickerDescWidth(termW, labelCol int) int {
 	return max(8, budget)
 }
 func inlinePickerBoxWidth(termW int) int {
-	w := termW - 2
+	// Lipgloss v2 includes the border in Width, just like the composer.
+	w := termW
 	if w < 40 {
 		w = 40
 	}

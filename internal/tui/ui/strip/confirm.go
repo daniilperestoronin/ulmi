@@ -227,10 +227,8 @@ func (m ConfirmModel) actionOrder() []confirmAction {
 
 // View renders the confirmation dialog.
 func (m ConfirmModel) View(th theme.Theme) string {
-	maxW := m.width - 8
-	if maxW < 40 {
-		maxW = 40
-	}
+	border := confirmBorderStyle(th).Width(max(40, m.width))
+	maxW := border.GetWidth() - border.GetHorizontalFrameSize()
 
 	var sb strings.Builder
 
@@ -267,7 +265,7 @@ func (m ConfirmModel) View(th theme.Theme) string {
 
 	sb.WriteString(m.renderButtons(th, maxW))
 
-	return confirmBorderStyle(th).Width(maxW + 6).Render(sb.String())
+	return border.Render(sb.String())
 }
 func (m ConfirmModel) renderButtons(th theme.Theme, maxW int) string {
 	t := th
